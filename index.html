@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Complaint System</title>
+
+<style>
+body {
+    margin: 0;
+    font-family: 'Segoe UI';
+    display: flex;
+    background: #f4f6f9;
+}
+
+/* Sidebar */
+.sidebar {
+    width: 220px;
+    height: 100vh;
+    background: #1e293b;
+    color: white;
+    padding: 20px;
+}
+
+.sidebar h2 {
+    text-align: center;
+}
+
+.sidebar ul {
+    list-style: none;
+    padding: 0;
+}
+
+.sidebar ul li {
+    padding: 10px;
+    cursor: pointer;
+}
+
+.sidebar ul li:hover {
+    background: #334155;
+}
+
+/* Main */
+.main {
+    flex: 1;
+    padding: 20px;
+}
+
+/* Topbar */
+.topbar {
+    background: white;
+    padding: 10px;
+    border-radius: 10px;
+    margin-bottom: 20px;
+}
+
+/* Cards */
+.cards {
+    display: flex;
+    gap: 15px;
+}
+
+.card {
+    flex: 1;
+    padding: 15px;
+    border-radius: 10px;
+    color: white;
+}
+
+.card1 { background: #3b82f6; }
+.card2 { background: #f59e0b; }
+.card3 { background: #10b981; }
+
+/* Form */
+.form {
+    background: white;
+    padding: 20px;
+    border-radius: 10px;
+    margin-top: 20px;
+}
+
+input, select, textarea {
+    width: 100%;
+    padding: 10px;
+    margin: 8px 0;
+}
+
+button {
+    background: #3b82f6;
+    color: white;
+    border: none;
+    padding: 10px;
+    cursor: pointer;
+}
+
+/* Table */
+table {
+    width: 100%;
+    margin-top: 20px;
+    border-collapse: collapse;
+    background: white;
+}
+
+th, td {
+    padding: 10px;
+    border-bottom: 1px solid #ddd;
+}
+
+th {
+    background: #3b82f6;
+    color: white;
+}
+
+.low { color: green; }
+.medium { color: orange; }
+.high { color: red; }
+
+</style>
+</head>
+
+<body>
+
+<!-- Sidebar -->
+<div class="sidebar">
+    <h2>Dashboard</h2>
+    <ul>
+        <li>🏠 Home</li>
+        <li>📋 Complaints</li>
+        <li>⚙ Settings</li>
+    </ul>
+</div>
+
+<!-- Main -->
+<div class="main">
+
+    <div class="topbar">Welcome 👋</div>
+
+    <!-- Stats -->
+    <div class="cards">
+        <div class="card card1">Total Complaints: <span id="total">0</span></div>
+        <div class="card card2">Pending: <span id="pending">0</span></div>
+        <div class="card card3">Resolved: <span id="resolved">0</span></div>
+    </div>
+
+    <!-- Form -->
+    <div class="form">
+        <h3>Submit Complaint</h3>
+
+        <input type="text" id="title" placeholder="Title">
+        <select id="category">
+            <option>Technical</option>
+            <option>Academic</option>
+        </select>
+        <select id="priority">
+            <option>Low</option>
+            <option>Medium</option>
+            <option>High</option>
+        </select>
+        <textarea id="description" placeholder="Description"></textarea>
+
+        <button onclick="submitComplaint()">Submit</button>
+    </div>
+
+    <!-- Table -->
+    <table>
+        <thead>
+            <tr>
+                <th>Title</th>
+                <th>Category</th>
+                <th>Priority</th>
+                <th>Status</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody id="list"></tbody>
+    </table>
+
+</div>
+
+<script>
+
+function submitComplaint() {
+    let data = {
+        title: title.value,
+        category: category.value,
+        priority: priority.value,
+        description: description.value,
+        status: "Pending"
+    };
+
+    fetch("http://localhost:3000/complaint", {
+        method: "POST",
+        headers: {"Content-Type":"application/json"},
+        body: JSON.stringify(data)
+    })
+    .then(res => res.text())
+    .then(() => load());
+}
+
+function load() {
+    fetch("http://localhost:3000/complaints")
+    .then(res => res.json())
+    .then(data => {
+
+        let list = document.getElementById("list");
+        list.innerHTML = "";
+
+        let total = data.length;
+        let pending = data.filter(c=>c.status==="Pending").length;
+        let resolved = data.filter(c=>c.status==="Resolved").length;
+
+        document.getElementById("total").innerText = total;
+        document.getElementById("pending").innerText = pending;
+        document.getElementById("resolved").innerText = resolved;
+
+        data.forEach((c,i) => {
+            let cls = c.priority.toLowerCase();
+
+            list.innerHTML += `
+            <tr>
+                <td>${c.title}</td>
+                <td>${c.category}</td>
+                <td class="${cls}">${c.priority}</td>
+                <td>${c.status}</td>
+                <td>
+                    <button onclick="resolve(${i})">Resolve</button>
+                </td>
+            </tr>`;
+        });
+    });
+}
+
+function resolve(i) {
+    fetch("http://localhost:3000/resolve/"+i)
+    .then(()=>load());
+}
+
+load();
+
+</script>
+
+</body>
+</html>
